@@ -5,7 +5,51 @@ import pandas as pd
 from anndata import AnnData
 from scipy import sparse
 
-import _ACTIONet as _an
+import _ACTIONet as _an  # noqa: F401  (kept for API symmetry with the other network modules)
+
+
+def _leiden(G, resolution=1.0, initial_clusters=None, seed=0):
+    """Leiden clustering of a non-negative graph using python-igraph (modularity objective).
+
+    The C++ Leiden implementation was removed from the ACTIONet core, so clustering is done in Python.
+    Returns 1-based integer cluster labels, as the former C++ implementation did.
+    """
+    import random
+
+    try:
+        import igraph as ig
+    except ImportError as e:  # pragma: no cover
+        raise ImportError("Leiden clustering requires python-igraph: pip install igraph") from e
+
+    G = sparse.csr_matrix(G, dtype=float)
+    if G.shape[0] != G.shape[1]:
+        raise ValueError("'G' must be a square adjacency matrix.")
+    if G.nnz and G.min() < 0:
+        raise NotImplementedError(
+            "Leiden clustering of signed graphs is no longer supported (the C++ implementation was removed from the "
+            "ACTIONet core). Pass a non-negative adjacency matrix."
+        )
+    if abs(G - G.T).max() > 1e-12:  # igraph needs an undirected graph
+        G = (G + G.T) / 2
+    coo = sparse.triu(G, k=1).tocoo()
+    g = ig.Graph(n=G.shape[0], edges=list(zip(coo.row.tolist(), coo.col.tolist())), directed=False)
+    g.es["weight"] = coo.data.tolist()
+
+    initial_membership = None
+    if initial_clusters is not None:
+        initial_membership = pd.factorize(np.asarray(initial_clusters).ravel())[0].tolist()
+        if len(initial_membership) != G.shape[0]:
+            raise ValueError("'initial_clusters' must have one entry per node.")
+
+    ig.set_random_number_generator(random.Random(seed))
+    part = g.community_leiden(
+        objective_function="modularity",
+        weights="weight",
+        resolution=resolution,
+        n_iterations=-1,  # iterate until the partition is stable
+        initial_membership=initial_membership,
+    )
+    return np.asarray(part.membership, dtype=int) + 1
 
 
 def cluster(
@@ -60,8 +104,9 @@ def cluster(
         "leiden",
         "fix",
     ]:
-        raise ValueError("'layout_algorithm' must be 'leiden or 'fix'")
+        raise ValueError("'algorithm' must be 'leiden' or 'fix'")
 
+    adata = None
     if isinstance(data, AnnData):
         adata = data.copy() if copy else data
         initial_clusters = initial_clusters if initial_clusters is not None else adata.obs[initial_clusters_key]
@@ -91,20 +136,7 @@ def cluster(
             else:
                 initial_clusters = np.array(initial_clusters)
 
-        if 0 <= G.min():
-            final_clusters = _an.unsigned_cluster(
-                A=G,
-                resolution_parameter=resolution,
-                initial_clusters=initial_clusters,
-                seed=seed,
-            )
-        else:
-            final_clusters = _an.signed_cluster(
-                A=G,
-                resolution_parameter=resolution,
-                initial_clusters=initial_clusters,
-                seed=seed,
-            )
+        final_clusters = _leiden(G, resolution=resolution, initial_clusters=initial_clusters, seed=seed)
     else:
         raise ValueError("Clustering algorithm %s not found" % algorithm)
 

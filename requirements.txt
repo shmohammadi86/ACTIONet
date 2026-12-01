@@ -3,6 +3,7 @@ anndata>=0.8.0
 cmake
 cython
 h5py>=3.0
+igraph>=0.10
 mypy
 natsort>=7.0.1
 nbsphinx

@@ -57,7 +57,7 @@ class CMakeBuild(build_ext):
         # required for auto-detection of auxiliary "native" libs
         if not extdir.endswith(os.path.sep):
             extdir += os.path.sep
-        cmake_args = ["-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=" + extdir, "-DPYTHON_EXECUTABLE=" + sys.executable, "-DNUMPY_INCLUDE_DIRS=" + get_numpy_include(), "-DPYTHON_INCLUDE_DIR=" + get_python_inc(), "-DPYTHON_LIBRARY=" + sysconfig.get_config_var("LIBDIR")]
+        cmake_args = ["-DCMAKE_LIBRARY_OUTPUT_DIRECTORY=" + extdir, "-DPYTHON_EXECUTABLE=" + sys.executable, "-DNUMPY_INCLUDE_DIRS=" + get_numpy_include(), "-DPYTHON_INCLUDE_DIR=" + get_python_inc(), "-DPYTHON_LIBRARY=" + sysconfig.get_config_var("LIBDIR"), "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"]
 
         cfg = "Debug" if self.debug else "Release"
         build_args = ["--config", cfg]
