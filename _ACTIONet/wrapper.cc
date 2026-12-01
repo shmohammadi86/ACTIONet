@@ -476,58 +476,6 @@ py::dict layoutNetwork(arma::SpMat<npdouble> &G,
   return out_list;
 }
 
-// Computes graph clustering using Leiden algorith over signed graphs
-//
-// @param G Adjacency matrix of the input graph
-// @param resolution_parameter Granularity of clustering. Larger values result
-// in more clusters (default = 1.0)
-// @param initial_clusters_ Initialization vector for clusters (if available)
-// @param seed Random seed
-//
-// @return clusters Assignment vector of samples to clusters
-arma::vec signed_cluster(arma::SpMat<npdouble> &A,
-                         double resolution_parameter = 1.0,
-                         uvec initial_clusters_ = uvec(), int seed = 0) {
-  uvec initial_clusters_uvec(A.n_rows);
-  if (initial_clusters_.n_elem == A.n_rows) {
-    for (int i = 0; i < A.n_rows; i++)
-      initial_clusters_uvec(i) = initial_clusters_(i);
-  } else {
-    for (int i = 0; i < A.n_rows; i++) initial_clusters_uvec(i) = i;
-  }
-
-  vec clusters = ACTIONet::signed_cluster(A, resolution_parameter,
-                                          initial_clusters_uvec, seed);
-
-  return clusters;
-}
-
-//' Computes graph clustering using Leiden algorith over unsigned graphs
-//'
-//' @param G Adjacency matrix of the input graph
-//' @param resolution_parameter Granularity of clustering. Larger values result
-// in more clusters (default = 1.0) ' @param initial_clusters_ Initialization
-// vector for clusters (if available) ' @param seed Random seed
-//'
-//' @return clusters Assignment vector of samples to clusters
-arma::vec unsigned_cluster(arma::SpMat<npdouble> &A,
-                           double resolution_parameter = 1.0,
-                           arma::uvec initial_clusters_ = arma::uvec(),
-                           int seed = 0) {
-  uvec initial_clusters_uvec(A.n_rows);
-  if (initial_clusters_.n_elem == A.n_rows) {
-    for (int i = 0; i < A.n_rows; i++)
-      initial_clusters_uvec(i) = initial_clusters_(i);
-  } else {
-    for (int i = 0; i < A.n_rows; i++) initial_clusters_uvec(i) = i;
-  }
-
-  vec clusters = ACTIONet::unsigned_cluster(A, resolution_parameter,
-                                            initial_clusters_uvec, seed);
-
-  return clusters;
-}
-
 arma::SpMat<npdouble> normalize_adj(arma::SpMat<npdouble> &G,
                                     int norm_type = 0) {
   arma::SpMat<npdouble> P = ACTIONet::normalize_adj(G, norm_type);
@@ -975,17 +923,6 @@ PYBIND11_MODULE(_ACTIONet, m) {
         py ::arg("n_epochs") = 1000, py::arg("thread_no") = 0,
         py::arg("seed") = 0, py::arg("learning_rate") = 1.0,
         py::arg("sim2dist") = 2);
-
-  m.def("signed_cluster", &unsigned_cluster,
-        "Computes graph clustering using Leiden "
-        "algorith over signed graphs",
-        py::arg("A"), py::arg("resolution_parameter") = 1.0,
-        py::arg("initial_clusters") = uvec(), py::arg("seed") = 0);
-
-  m.def("unsigned_cluster", &unsigned_cluster,
-        "Computes graph clustering using Leiden algorith over unsigned graphs",
-        py::arg("A"), py::arg("resolution_parameter") = 1.0,
-        py::arg("initial_clusters") = uvec(), py::arg("seed") = 0);
 
   m.def("normalize_adj", &normalize_adj,
         "Normalizes adjacency matrix using different strategies", py::arg("G"),
